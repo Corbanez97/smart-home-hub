@@ -1,27 +1,16 @@
 'use client';
 
-import styled from 'styled-components';
-import Navbar from '@/components/Navbar';
+import React from 'react';
+import Navbar, { ShellContainer, MainContentWrapper } from '@/components/Navbar';
 import QuickActions from '@/components/QuickActions';
-
-const MainContainer = styled.main`
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-`;
-
-const Content = styled.div`
-  flex: 1;
-  padding-top: 2rem;
-`;
 
 export default function Home() {
   return (
-    <MainContainer>
+    <ShellContainer>
       <Navbar />
-      <Content>
+      <MainContentWrapper>
         <QuickActions />
-      </Content>
-    </MainContainer>
+      </MainContentWrapper>
+    </ShellContainer>
   );
 }

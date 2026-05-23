@@ -53,8 +53,8 @@ rm -f '$RemotePackage'
 cd '$RemoteDir'
 npm install
 npm run build
-# PM2 restart or startup script goes here
-# pm2 restart smart-home-hub || pm2 start npm --name "smart-home-hub" -- start
+pm2 restart smart-home-hub || pm2 start npm --name 'smart-home-hub' -- start
+pm2 save
 "@
 
     & $sshExe $RemoteHost $remoteScript
