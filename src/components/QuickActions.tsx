@@ -200,6 +200,7 @@ export default function QuickActions() {
   const [tvLoading, setTvLoading] = useState(false);
   const [tvStatus, setTvStatus] = useState<boolean>(false);
   const [pcStatus, setPcStatus] = useState<boolean>(false);
+  const [tvCurrentSource, setTvCurrentSource] = useState<{ id?: string; appId?: string; label?: string } | null>(null);
 
   const fetchStatuses = useCallback(async () => {
     try {
@@ -209,12 +210,14 @@ export default function QuickActions() {
       ]);
       setPcStatus(!!pcRes.data.online);
       setTvStatus(!!tvRes.data.online);
+      setTvCurrentSource(tvRes.data.current_source || null);
     } catch (err) {
       console.error("Failed to fetch device statuses", err);
     }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchStatuses();
     const interval = setInterval(fetchStatuses, 5000);
 
@@ -229,21 +232,33 @@ export default function QuickActions() {
     };
   }, [fetchStatuses]);
 
+  const isTvOnHdmi4PC = !!(
+    tvStatus &&
+    tvCurrentSource &&
+    (tvCurrentSource.id?.toLowerCase().includes('hdmi4') || tvCurrentSource.appId?.toLowerCase().includes('hdmi4')) &&
+    tvCurrentSource.label?.toLowerCase() === 'pc'
+  );
+
+  const isPCTVActive = pcStatus && isTvOnHdmi4PC;
+
   const handlePCTVToggle = async () => {
     setLoading(true);
-    const isCurrentlyActive = pcStatus || tvStatus;
     try {
-      if (isCurrentlyActive) {
+      if (isPCTVActive) {
         await Promise.all([
           axios.post(`${API_URL}/computers/hibernate/desktop`),
           axios.post(`${API_URL}/webos/turn_off/lgtv`)
         ]);
         setPcStatus(false);
         setTvStatus(false);
+        setTvCurrentSource(null);
       } else {
-        await axios.post(`${API_URL}/computers/wake/desktop`);
-        await axios.post(`${API_URL}/webos/turn_on/lgtv`);
+        const wakePC = !pcStatus ? axios.post(`${API_URL}/computers/wake/desktop`) : Promise.resolve();
+        const turnOnTV = !tvStatus ? axios.post(`${API_URL}/webos/turn_on/lgtv`) : Promise.resolve();
+        
+        await Promise.all([wakePC, turnOnTV]);
 
+        const delay = tvStatus ? 500 : 5000;
         setTimeout(async () => {
           try {
             await axios.post(`${API_URL}/webos/source/lgtv`, {
@@ -253,7 +268,7 @@ export default function QuickActions() {
           } catch (err) {
             console.error("Failed to set HDMI input", err);
           }
-        }, 5000);
+        }, delay);
       }
       setTimeout(fetchStatuses, 1500);
     } catch (error) {
@@ -279,8 +294,6 @@ export default function QuickActions() {
       setTvLoading(false);
     }
   };
-
-  const isPCTVActive = pcStatus || tvStatus;
 
   return (
     <ActionsContainer id="actions">
